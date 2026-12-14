@@ -1,29 +1,41 @@
+using TISklep.Client.Endpoints;
+using TISklep.Client.Models;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = ".TISklep.Session";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.IdleTimeout = TimeSpan.FromHours(2);
+});
 
 var app = builder.Build();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
-app.MapGet("/weatherforecast", () =>
+app.UseSession();
+
+app.MapGet("/api/config", (IConfiguration configuration) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    var grpcUrl = configuration["Frontend:GrpcServiceUrl"] ?? "http://localhost:5051";
+    var kcUrl = configuration["Frontend:Keycloak:Url"] ?? "http://localhost:8080";
+    var kcRealm = configuration["Frontend:Keycloak:Realm"] ?? "TI-sklep";
+    var kcClientId = configuration["Frontend:Keycloak:ClientId"] ?? "portal";
+
+    return Results.Ok(new FrontendConfigResponse(
+        grpcUrl,
+        new KeycloakFrontendConfig(kcUrl, kcRealm, kcClientId)));
+});
+
+app.MapCartEndpoints();
+
+app.Map("/api/{**slug}", () => Results.NotFound(new { message = "Nie znaleziono endpointu API." }));
+
+app.MapFallbackToFile("index.html");
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

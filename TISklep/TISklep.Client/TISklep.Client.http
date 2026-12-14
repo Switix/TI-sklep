@@ -1,11 +1,39 @@
-@TISklep.Client_HostAddress = http://localhost:5199
+@TISklep.Client_HostAddress = http://localhost:5000
 
-GET {{TISklep.Client_HostAddress}}/openapi/v1.json
+### Konfiguracja startowa dla frontendu SPA
+GET {{TISklep.Client_HostAddress}}/api/config
 Accept: application/json
 
-###
-
-GET {{TISklep.Client_HostAddress}}/weatherforecast/
+### Pobranie zawartości koszyka z sesji
+GET {{TISklep.Client_HostAddress}}/api/cart
 Accept: application/json
 
-###
+### Dodanie gry planszowej do koszyka sesyjnego
+POST {{TISklep.Client_HostAddress}}/api/cart/items
+Content-Type: application/json
+
+{
+  "boardGameId": 1,
+  "title": "Terraformacja Marsa",
+  "category": "Strategiczne",
+  "unitPrice": 199.99,
+  "quantity": 1,
+  "maxStock": 10
+}
+
+### Zmiana ilości produktu w koszyku
+PUT {{TISklep.Client_HostAddress}}/api/cart/items/1
+Content-Type: application/json
+
+{
+  "quantity": 2,
+  "maxStock": 10
+}
+
+### Usunięcie produktu z koszyka
+DELETE {{TISklep.Client_HostAddress}}/api/cart/items/1
+Accept: application/json
+
+### Wyczyszczenie całego koszyka
+DELETE {{TISklep.Client_HostAddress}}/api/cart
+Accept: application/json
