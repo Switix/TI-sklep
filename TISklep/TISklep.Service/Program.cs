@@ -20,6 +20,8 @@ builder.Host.UseSerilog();
 builder.Services.AddDbContext<BoardGamesContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("PostgresConnection")));
 
+builder.Services.AddHttpClient<IKeycloakAdminService, KeycloakAdminService>();
+
 var authority = builder.Configuration["Keycloak:Authority"] ?? "http://localhost:8080/realms/TI-sklep";
 var metadataAddress = builder.Configuration["Keycloak:MetadataAddress"];
 var validIssuers = builder.Configuration.GetSection("Keycloak:ValidIssuers").Get<string[]>()

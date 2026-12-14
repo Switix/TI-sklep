@@ -17,7 +17,7 @@ namespace TISklep.Service.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -37,6 +37,11 @@ namespace TISklep.Service.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(18, 2)
@@ -61,7 +66,8 @@ namespace TISklep.Service.Migrations
                         {
                             Id = 1,
                             CategoryId = 1,
-                            Description = "Zmień Czerwoną Planetę w raj.",
+                            Description = "Zmień Czerwoną Planetę w raj, rozwijając korporację i projekty planetarne.",
+                            ImageUrl = "",
                             Price = 199.99m,
                             Stock = 10,
                             Title = "Terraformacja Marsa"
@@ -70,7 +76,8 @@ namespace TISklep.Service.Migrations
                         {
                             Id = 2,
                             CategoryId = 1,
-                            Description = "Zarządzaj frakcją w alternatywnej Europie lat 20.",
+                            Description = "Zarządzaj frakcją i potężnymi mechami w alternatywnej Europie lat 20.",
+                            ImageUrl = "",
                             Price = 319.00m,
                             Stock = 5,
                             Title = "Scythe"
@@ -79,7 +86,8 @@ namespace TISklep.Service.Migrations
                         {
                             Id = 3,
                             CategoryId = 2,
-                            Description = "Buduj trasy kolejowe przez całą Europę.",
+                            Description = "Buduj trasy kolejowe łączące wielkie metropolie całej Europy.",
+                            ImageUrl = "",
                             Price = 169.50m,
                             Stock = 15,
                             Title = "Wsiąść do Pociągu: Europa"
@@ -88,7 +96,8 @@ namespace TISklep.Service.Migrations
                         {
                             Id = 4,
                             CategoryId = 2,
-                            Description = "Handluj i buduj osady na wyspie Catan.",
+                            Description = "Handluj surowcami, buduj drogi oraz osady na wyspie Catan.",
+                            ImageUrl = "",
                             Price = 149.00m,
                             Stock = 12,
                             Title = "Catan"
@@ -97,10 +106,51 @@ namespace TISklep.Service.Migrations
                         {
                             Id = 5,
                             CategoryId = 3,
-                            Description = "Odgadnij tożsamość swoich agentów na podstawie haseł.",
+                            Description = "Odgadnij tożsamość swoich agentów na podstawie jednowyrazowych skojarzeń.",
+                            ImageUrl = "",
                             Price = 69.99m,
                             Stock = 20,
                             Title = "Tajniacy"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CategoryId = 1,
+                            Description = "Poprowadź starożytną cywilizację przez trzy ery rozwoju i wznieś cud architektury.",
+                            ImageUrl = "",
+                            Price = 179.90m,
+                            Stock = 8,
+                            Title = "7 Cudów Świata"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CategoryId = 2,
+                            Description = "Kreatywna gra skojarzeń z pięknie ilustrowanymi, surrealistycznymi kartami.",
+                            ImageUrl = "",
+                            Price = 129.00m,
+                            Stock = 14,
+                            Title = "Dixit"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CategoryId = 3,
+                            Description = "Dynamiczna karciana wersja rosyjskiej ruletki pełna humoru i negatywnej interakcji.",
+                            ImageUrl = "",
+                            Price = 79.90m,
+                            Stock = 18,
+                            Title = "Eksplodujące Kotki"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CategoryId = 4,
+                            Description = "Połączcie siły jako zespół specjalistów, by powstrzymać cztery globalne epidemie.",
+                            ImageUrl = "",
+                            Price = 159.00m,
+                            Stock = 9,
+                            Title = "Pandemic"
                         });
                 });
 
@@ -144,6 +194,12 @@ namespace TISklep.Service.Migrations
                             Id = 3,
                             Description = "Szybkie, proste zasady, dużo śmiechu.",
                             Name = "Imprezowe"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Wspólna walka drużyny przeciwko mechanice gry.",
+                            Name = "Kooperacyjne"
                         });
                 });
 
@@ -157,6 +213,11 @@ namespace TISklep.Service.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ShippingSummary")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<decimal>("TotalPrice")
                         .HasPrecision(18, 2)
@@ -210,15 +271,45 @@ namespace TISklep.Service.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("KeycloakId")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("PostalCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Street")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Username")
                         .IsRequired()
