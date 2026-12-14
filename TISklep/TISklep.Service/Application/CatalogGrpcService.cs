@@ -1,13 +1,16 @@
 ﻿using System.Security.Claims;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using TISklep.Service.Grpc;
 using TISklep.Service.Model;
 
 namespace TISklep.Service.Application;
 
+[Authorize(Policy = "ApiScope")]
 public class CatalogGrpcService(BoardGamesContext dbContext, ILogger<CatalogGrpcService> logger) : Catalog.CatalogBase
 {
+    [AllowAnonymous]
     public override async Task<BoardGamesListResponse> GetBoardGames(GetBoardGamesRequest request, ServerCallContext context)
     {
         logger.LogInformation("Pobieranie gier planszowych. Kategoria: {Category}, Sortowanie rosnąco: {SortAsc}", 
@@ -41,6 +44,7 @@ public class CatalogGrpcService(BoardGamesContext dbContext, ILogger<CatalogGrpc
         return response;
     }
 
+    [AllowAnonymous]
     public override async Task<CategoryListResponse> GetCategories(EmptyRequest request, ServerCallContext context)
     {
         var categories = await dbContext.Categories.OrderBy(c => c.Name).ToListAsync();
