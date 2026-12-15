@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { BoardGamesDto } from '@/gen/catalog_pb'
+import { useCartStore } from '@/stores/cart'
 import { formatPrice, getCategoryVisual } from '@/utils/gameVisuals'
 
 const props = defineProps<{
@@ -13,7 +14,17 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
 }>()
 
+const cartStore = useCartStore()
 const visual = computed(() => getCategoryVisual(props.game?.category ?? ''))
+
+const inCartQty = computed(() =>
+  props.game ? cartStore.quantityInCart(props.game.id) : 0,
+)
+
+const canAddMore = computed(() => {
+  if (!props.game || props.game.stock <= 0) return false
+  return inCartQty.value < props.game.stock
+})
 
 const stockChip = computed(() => {
   const stock = props.game?.stock ?? 0
@@ -96,8 +107,25 @@ const stockChip = computed(() => {
 
       <v-divider />
 
-      <v-card-actions class="pa-4 justify-end">
-        <v-btn variant="text" @click="emit('update:modelValue', false)">Zamknij</v-btn>
+      <v-card-actions class="pa-4 justify-space-between">
+        <span v-if="inCartQty > 0" class="text-caption text-medium-emphasis pl-2">
+          W Twoim koszyku: <strong>{{ inCartQty }} szt.</strong>
+        </span>
+        <v-spacer v-else />
+
+        <div class="d-flex ga-2">
+          <v-btn variant="text" @click="emit('update:modelValue', false)">Zamknij</v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            prepend-icon="mdi-cart-plus"
+            :disabled="!canAddMore"
+            :loading="cartStore.updatingItemId === game.id"
+            @click="cartStore.addGame(game)"
+          >
+            {{ game.stock <= 0 ? 'Niedostępna' : 'Dodaj do koszyka' }}
+          </v-btn>
+        </div>
       </v-card-actions>
     </v-card>
   </v-dialog>

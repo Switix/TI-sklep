@@ -3,10 +3,12 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { BoardGamesDto } from '@/gen/catalog_pb'
 import GameDetailsDialog from '@/components/GameDetailsDialog.vue'
+import { useCartStore } from '@/stores/cart'
 import { useCatalogStore, type SortOption } from '@/stores/catalog'
 import { formatPrice, getCategoryVisual } from '@/utils/gameVisuals'
 
 const catalogStore = useCatalogStore()
+const cartStore = useCartStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -300,20 +302,47 @@ onMounted(() => {
               {{ game.description }}
             </p>
 
-            <div class="mt-auto d-flex align-center justify-space-between pt-2">
-              <span class="text-h6 font-weight-bold text-primary">
-                {{ formatPrice(game.price) }}
-              </span>
+            <div class="mt-auto pt-2">
+              <div class="d-flex align-center justify-space-between mb-3">
+                <span class="text-h6 font-weight-bold text-primary">
+                  {{ formatPrice(game.price) }}
+                </span>
 
-              <v-btn
-                variant="tonal"
-                color="primary"
-                size="small"
-                prepend-icon="mdi-eye-outline"
-                @click="openDetails(game)"
-              >
-                Szczegóły
-              </v-btn>
+                <v-chip
+                  v-if="cartStore.quantityInCart(game.id) > 0"
+                  size="x-small"
+                  color="secondary"
+                  variant="tonal"
+                  prepend-icon="mdi-cart-check"
+                >
+                  W koszyku: {{ cartStore.quantityInCart(game.id) }}
+                </v-chip>
+              </div>
+
+              <div class="d-flex ga-2">
+                <v-btn
+                  variant="tonal"
+                  color="primary"
+                  size="small"
+                  prepend-icon="mdi-eye-outline"
+                  @click="openDetails(game)"
+                >
+                  Szczegóły
+                </v-btn>
+
+                <v-btn
+                  variant="flat"
+                  color="primary"
+                  size="small"
+                  class="flex-grow-1"
+                  prepend-icon="mdi-cart-plus"
+                  :disabled="game.stock <= 0 || cartStore.quantityInCart(game.id) >= game.stock"
+                  :loading="cartStore.updatingItemId === game.id"
+                  @click="cartStore.addGame(game)"
+                >
+                  {{ game.stock <= 0 ? 'Brak' : 'Do koszyka' }}
+                </v-btn>
+              </div>
             </div>
           </v-card-text>
         </v-card>

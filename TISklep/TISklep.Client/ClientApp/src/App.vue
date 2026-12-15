@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
+import CartDrawer from '@/components/CartDrawer.vue'
+import { useCartStore } from '@/stores/cart'
 import { useCatalogStore } from '@/stores/catalog'
 import { useUiStore } from '@/stores/ui'
 import { getCategoryVisual } from '@/utils/gameVisuals'
@@ -9,6 +11,7 @@ import { getCategoryVisual } from '@/utils/gameVisuals'
 const theme = useTheme()
 const router = useRouter()
 const catalogStore = useCatalogStore()
+const cartStore = useCartStore()
 const uiStore = useUiStore()
 const mobileDrawer = ref(false)
 
@@ -31,6 +34,7 @@ function goToCategory(categoryName: string) {
 
 onMounted(() => {
   catalogStore.loadCatalog()
+  cartStore.fetchCart()
 })
 </script>
 
@@ -105,6 +109,25 @@ onMounted(() => {
         >
           <v-icon :icon="isDark ? 'mdi-weather-sunny' : 'mdi-weather-night'" />
         </v-btn>
+
+        <v-btn
+          variant="tonal"
+          color="primary"
+          class="ml-1"
+          @click="cartStore.drawerOpen = true"
+        >
+          <v-badge
+            v-if="cartStore.totalQuantity > 0"
+            :content="cartStore.totalQuantity"
+            color="secondary"
+            inline
+            class="mr-1"
+          >
+            <v-icon icon="mdi-cart-outline" />
+          </v-badge>
+          <v-icon v-else icon="mdi-cart-outline" class="mr-1" />
+          <span class="d-none d-sm-inline">Koszyk</span>
+        </v-btn>
       </div>
     </v-app-bar>
 
@@ -116,6 +139,12 @@ onMounted(() => {
           title="Wszystkie gry"
           :active="catalogStore.selectedCategory === ''"
           @click="goToCategory('')"
+        />
+        <v-list-item
+          to="/koszyk"
+          prepend-icon="mdi-cart-outline"
+          :title="`Koszyk (${cartStore.totalQuantity})`"
+          @click="mobileDrawer = false"
         />
 
         <v-list-subheader v-if="catalogStore.categories.length > 0">
@@ -131,6 +160,8 @@ onMounted(() => {
         />
       </v-list>
     </v-navigation-drawer>
+
+    <CartDrawer />
 
     <v-main>
       <router-view />
