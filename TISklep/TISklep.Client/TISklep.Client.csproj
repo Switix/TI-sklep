@@ -4,7 +4,24 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ClientAppRoot>$(MSBuildProjectDirectory)\ClientApp\</ClientAppRoot>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(ClientAppRoot)node_modules\**;$(ClientAppRoot)dist\**</DefaultItemExcludes>
   </PropertyGroup>
-  
+
+  <ItemGroup>
+    <Content Remove="ClientApp\**" />
+    <None Remove="ClientApp\**" />
+    <None Include="ClientApp\**" Exclude="ClientApp\node_modules\**;ClientApp\dist\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ClientAppInputs Include="ClientApp\src\**\*" />
+    <ClientAppInputs Include="ClientApp\index.html;ClientApp\package.json;ClientApp\vite.config.ts;ClientApp\tsconfig*.json" />
+  </ItemGroup>
+
+  <Target Name="BuildClientApp" BeforeTargets="Build" Inputs="@(ClientAppInputs)" Outputs="$(MSBuildProjectDirectory)\wwwroot\index.html" Condition="'$(SkipClientBuild)' != 'true'">
+    <Exec Command="npm install" WorkingDirectory="$(ClientAppRoot)" Condition="!Exists('$(ClientAppRoot)node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(ClientAppRoot)" />
+  </Target>
 
 </Project>
