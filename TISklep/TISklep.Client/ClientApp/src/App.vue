@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
+import { useCatalogStore } from '@/stores/catalog'
 import { useUiStore } from '@/stores/ui'
+import { getCategoryVisual } from '@/utils/gameVisuals'
 
 const theme = useTheme()
+const router = useRouter()
+const catalogStore = useCatalogStore()
 const uiStore = useUiStore()
 const mobileDrawer = ref(false)
 
@@ -14,6 +19,19 @@ function toggleTheme() {
   theme.global.name.value = next
   localStorage.setItem('tisklep-theme', next)
 }
+
+function goToCategory(categoryName: string) {
+  catalogStore.selectCategory(categoryName)
+  mobileDrawer.value = false
+  router.push({
+    path: '/',
+    query: categoryName ? { kategoria: categoryName } : {},
+  })
+}
+
+onMounted(() => {
+  catalogStore.loadCatalog()
+})
 </script>
 
 <template>
@@ -21,7 +39,11 @@ function toggleTheme() {
     <v-app-bar elevation="1" class="px-2">
       <v-app-bar-nav-icon class="d-md-none" @click="mobileDrawer = !mobileDrawer" />
 
-      <router-link to="/" class="d-flex align-center text-decoration-none text-high-emphasis ml-2">
+      <router-link
+        to="/"
+        class="d-flex align-center text-decoration-none text-high-emphasis ml-2"
+        @click="catalogStore.selectCategory('')"
+      >
         <v-avatar color="primary" variant="tonal" size="38" class="mr-3">
           <v-icon icon="mdi-dice-multiple" size="22" />
         </v-avatar>
@@ -32,9 +54,44 @@ function toggleTheme() {
       </router-link>
 
       <div class="d-none d-md-flex align-center ml-8 ga-1">
-        <v-btn to="/" variant="text" prepend-icon="mdi-storefront-outline">
-          Katalog gier
+        <v-btn
+          variant="text"
+          prepend-icon="mdi-storefront-outline"
+          @click="goToCategory('')"
+        >
+          Wszystkie gry
         </v-btn>
+
+        <v-menu open-on-hover>
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              variant="text"
+              prepend-icon="mdi-shape-outline"
+              append-icon="mdi-chevron-down"
+            >
+              Kategorie
+            </v-btn>
+          </template>
+          <v-list density="comfortable" min-width="220">
+            <v-list-item
+              prepend-icon="mdi-apps"
+              title="Wszystkie kategorie"
+              :active="catalogStore.selectedCategory === ''"
+              @click="goToCategory('')"
+            />
+            <v-divider v-if="catalogStore.categories.length > 0" class="my-1" />
+            <v-list-item
+              v-for="cat in catalogStore.categories"
+              :key="cat.id"
+              :prepend-icon="getCategoryVisual(cat.name).icon"
+              :title="cat.name"
+              :subtitle="cat.description"
+              :active="catalogStore.selectedCategory.toLowerCase() === cat.name.toLowerCase()"
+              @click="goToCategory(cat.name)"
+            />
+          </v-list>
+        </v-menu>
       </div>
 
       <v-spacer />
@@ -53,11 +110,24 @@ function toggleTheme() {
 
     <v-navigation-drawer v-model="mobileDrawer" temporary class="d-md-none">
       <v-list nav>
+        <v-list-subheader>Menu sklepu</v-list-subheader>
         <v-list-item
-          to="/"
           prepend-icon="mdi-storefront-outline"
-          title="Katalog gier"
-          @click="mobileDrawer = false"
+          title="Wszystkie gry"
+          :active="catalogStore.selectedCategory === ''"
+          @click="goToCategory('')"
+        />
+
+        <v-list-subheader v-if="catalogStore.categories.length > 0">
+          Kategorie produktów
+        </v-list-subheader>
+        <v-list-item
+          v-for="cat in catalogStore.categories"
+          :key="cat.id"
+          :prepend-icon="getCategoryVisual(cat.name).icon"
+          :title="cat.name"
+          :active="catalogStore.selectedCategory.toLowerCase() === cat.name.toLowerCase()"
+          @click="goToCategory(cat.name)"
         />
       </v-list>
     </v-navigation-drawer>
