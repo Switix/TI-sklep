@@ -2,6 +2,8 @@ import 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
 import CatalogView from '@/views/CatalogView.vue'
 import CartView from '@/views/CartView.vue'
+import CheckoutView from '@/views/CheckoutView.vue'
+import OrdersView from '@/views/OrdersView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 
@@ -24,6 +26,18 @@ export const router = createRouter({
       path: '/koszyk',
       name: 'cart',
       component: CartView,
+    },
+    {
+      path: '/zamowienie',
+      name: 'checkout',
+      component: CheckoutView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/zamowienia',
+      name: 'orders',
+      component: OrdersView,
+      meta: { requiresAuth: true },
     },
   ],
 })

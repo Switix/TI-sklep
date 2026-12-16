@@ -99,6 +99,15 @@ onMounted(() => {
             />
           </v-list>
         </v-menu>
+
+        <v-btn
+          v-if="authStore.authenticated"
+          to="/zamowienia"
+          variant="text"
+          prepend-icon="mdi-receipt-text-clock-outline"
+        >
+          Moje zamówienia
+        </v-btn>
       </div>
 
       <v-spacer />
@@ -206,6 +215,12 @@ onMounted(() => {
 
             <v-list density="compact" nav>
               <v-list-item
+                to="/zamowienia"
+                prepend-icon="mdi-receipt-text-clock-outline"
+                title="Moje zamówienia"
+              />
+              <v-divider class="my-1" />
+              <v-list-item
                 prepend-icon="mdi-logout"
                 title="Wyloguj się"
                 base-color="error"
@@ -275,13 +290,20 @@ onMounted(() => {
             @click="authStore.register(route.fullPath)"
           />
         </template>
-        <v-list-item
-          v-else
-          prepend-icon="mdi-logout"
-          title="Wyloguj się"
-          base-color="error"
-          @click="authStore.logout()"
-        />
+        <template v-else>
+          <v-list-item
+            to="/zamowienia"
+            prepend-icon="mdi-receipt-text-clock-outline"
+            title="Moje zamówienia"
+            @click="mobileDrawer = false"
+          />
+          <v-list-item
+            prepend-icon="mdi-logout"
+            title="Wyloguj się"
+            base-color="error"
+            @click="authStore.logout()"
+          />
+        </template>
       </v-list>
     </v-navigation-drawer>
 

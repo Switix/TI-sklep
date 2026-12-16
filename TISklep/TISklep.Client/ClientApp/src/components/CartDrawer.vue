@@ -1,14 +1,25 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { formatPrice, getCategoryVisual } from '@/utils/gameVisuals'
 
+const authStore = useAuthStore()
 const cartStore = useCartStore()
 const router = useRouter()
 
 function goToCartPage() {
   cartStore.drawerOpen = false
   router.push('/koszyk')
+}
+
+function goToCheckout() {
+  cartStore.drawerOpen = false
+  if (!authStore.authenticated) {
+    void authStore.login('/zamowienie')
+    return
+  }
+  router.push('/zamowienie')
 }
 </script>
 
@@ -141,15 +152,26 @@ function goToCartPage() {
         </div>
 
         <v-btn
-          color="primary"
+          color="success"
           variant="flat"
           block
           size="large"
+          prepend-icon="mdi-cash-register"
+          class="mb-2"
+          @click="goToCheckout"
+        >
+          {{ authStore.authenticated ? 'Przejdź do zamówienia' : 'Zaloguj się i zamów' }}
+        </v-btn>
+
+        <v-btn
+          color="primary"
+          variant="tonal"
+          block
           prepend-icon="mdi-cart-arrow-right"
           class="mb-2"
           @click="goToCartPage"
         >
-          Przejdź do koszyka
+          Zobacz pełny koszyk
         </v-btn>
 
         <v-btn

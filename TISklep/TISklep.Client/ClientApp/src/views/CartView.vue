@@ -164,13 +164,27 @@ const cartStore = useCartStore()
           </v-alert>
 
           <v-btn
-            v-if="!authStore.authenticated"
+            v-if="authStore.authenticated"
+            to="/zamowienie"
+            color="success"
+            variant="flat"
+            size="large"
+            block
+            prepend-icon="mdi-cash-register"
+            class="mb-2"
+          >
+            Przejdź do składania zamówienia
+          </v-btn>
+
+          <v-btn
+            v-else
             color="primary"
             variant="flat"
+            size="large"
             block
             prepend-icon="mdi-login"
             class="mb-2"
-            @click="authStore.login('/koszyk')"
+            @click="authStore.login('/zamowienie')"
           >
             Zaloguj się, aby zamówić
           </v-btn>
