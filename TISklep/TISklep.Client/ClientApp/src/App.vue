@@ -108,6 +108,16 @@ onMounted(() => {
         >
           Moje zamówienia
         </v-btn>
+
+        <v-btn
+          v-if="authStore.isAdmin"
+          to="/admin"
+          variant="tonal"
+          color="secondary"
+          prepend-icon="mdi-shield-crown-outline"
+        >
+          Panel admina
+        </v-btn>
       </div>
 
       <v-spacer />
@@ -215,6 +225,13 @@ onMounted(() => {
 
             <v-list density="compact" nav>
               <v-list-item
+                v-if="authStore.isAdmin"
+                to="/admin"
+                prepend-icon="mdi-shield-crown-outline"
+                title="Panel administratora"
+                base-color="secondary"
+              />
+              <v-list-item
                 to="/profil"
                 prepend-icon="mdi-account-cog-outline"
                 title="Mój profil i hasło"
@@ -296,6 +313,14 @@ onMounted(() => {
           />
         </template>
         <template v-else>
+          <v-list-item
+            v-if="authStore.isAdmin"
+            to="/admin"
+            prepend-icon="mdi-shield-crown-outline"
+            title="Panel administratora"
+            base-color="secondary"
+            @click="mobileDrawer = false"
+          />
           <v-list-item
             to="/profil"
             prepend-icon="mdi-account-cog-outline"
