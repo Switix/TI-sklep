@@ -1,6 +1,16 @@
+import 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
 import CatalogView from '@/views/CatalogView.vue'
 import CartView from '@/views/CartView.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    requiresAdmin?: boolean
+  }
+}
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -16,4 +26,26 @@ export const router = createRouter({
       component: CartView,
     },
   ],
+})
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore()
+  const uiStore = useUiStore()
+
+  if (!authStore.initialized) {
+    await authStore.initAuth()
+  }
+
+  if (to.meta.requiresAuth && !authStore.authenticated) {
+    uiStore.notify('Zaloguj się, aby przejść do tej sekcji.', 'info')
+    await authStore.login(to.fullPath)
+    return false
+  }
+
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    uiStore.notify('Ta sekcja wymaga uprawnień Administratora.', 'warning')
+    return { name: 'catalog' }
+  }
+
+  return true
 })

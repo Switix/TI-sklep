@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ClientAppInputs Include="ClientApp\src\**\*" />
+    <ClientAppInputs Include="ClientApp\public\**\*" />
     <ClientAppInputs Include="ClientApp\index.html;ClientApp\package.json;ClientApp\vite.config.ts;ClientApp\tsconfig*.json" />
   </ItemGroup>
 

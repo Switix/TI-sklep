@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { formatPrice, getCategoryVisual } from '@/utils/gameVisuals'
 
+const authStore = useAuthStore()
 const cartStore = useCartStore()
 </script>
 
@@ -144,12 +146,34 @@ const cartStore = useCartStore()
 
           <v-divider class="mb-4" />
 
-          <div class="d-flex justify-space-between align-center mb-6">
+          <div class="d-flex justify-space-between align-center mb-5">
             <span class="text-subtitle-1 font-weight-bold">Kwota łączna:</span>
             <span class="text-h5 font-weight-bold text-primary">
               {{ formatPrice(cartStore.totalPrice) }}
             </span>
           </div>
+
+          <v-alert
+            v-if="!authStore.authenticated"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4 text-body-2"
+          >
+            Zaloguj się kontem sklepu, aby złożyć zamówienie.
+          </v-alert>
+
+          <v-btn
+            v-if="!authStore.authenticated"
+            color="primary"
+            variant="flat"
+            block
+            prepend-icon="mdi-login"
+            class="mb-2"
+            @click="authStore.login('/koszyk')"
+          >
+            Zaloguj się, aby zamówić
+          </v-btn>
 
           <v-btn
             to="/"
