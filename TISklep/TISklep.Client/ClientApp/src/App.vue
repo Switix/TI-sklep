@@ -215,6 +215,11 @@ onMounted(() => {
 
             <v-list density="compact" nav>
               <v-list-item
+                to="/profil"
+                prepend-icon="mdi-account-cog-outline"
+                title="Mój profil i hasło"
+              />
+              <v-list-item
                 to="/zamowienia"
                 prepend-icon="mdi-receipt-text-clock-outline"
                 title="Moje zamówienia"
@@ -291,6 +296,12 @@ onMounted(() => {
           />
         </template>
         <template v-else>
+          <v-list-item
+            to="/profil"
+            prepend-icon="mdi-account-cog-outline"
+            title="Mój profil i hasło"
+            @click="mobileDrawer = false"
+          />
           <v-list-item
             to="/zamowienia"
             prepend-icon="mdi-receipt-text-clock-outline"
