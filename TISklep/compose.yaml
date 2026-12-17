@@ -15,7 +15,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U tisklep_user -d tisklep_db"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
@@ -28,6 +28,9 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: tisklep_user
       KC_DB_PASSWORD: tisklep_password
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: "http://localhost:8080"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8080:8080"
     volumes:
@@ -35,6 +38,63 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/bin/bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/8080 && ([ -f /tmp/.kc_ready ] || (/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin >/dev/null 2>&1 && /opt/keycloak/bin/kcadm.sh update realms/master -s sslRequired=NONE >/dev/null 2>&1 && touch /tmp/.kc_ready))"
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 25s
+
+  tisklep-service:
+    build:
+      context: .
+      dockerfile: TISklep.Service/Dockerfile
+    container_name: tisklep-service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: "http://+:5051"
+      ConnectionStrings__PostgresConnection: "Host=postgres;Port=5432;Database=tisklep_db;Username=tisklep_user;Password=tisklep_password"
+      Keycloak__Authority: "http://localhost:8080/realms/TI-sklep"
+      Keycloak__MetadataAddress: "http://keycloak:8080/realms/TI-sklep/.well-known/openid-configuration"
+      Keycloak__BaseUrl: "http://keycloak:8080"
+      Keycloak__Realm: "TI-sklep"
+      Keycloak__ClientId: "portal"
+      Keycloak__AdminUsername: "admin"
+      Keycloak__AdminPassword: "admin"
+      Keycloak__ValidIssuers__0: "http://localhost:8080/realms/TI-sklep"
+      Keycloak__ValidIssuers__1: "http://keycloak:8080/realms/TI-sklep"
+      Cors__AllowedOrigins__0: "http://localhost:5000"
+      Cors__AllowedOrigins__1: "http://localhost:5173"
+    ports:
+      - "5051:5051"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  tisklep-client:
+    build:
+      context: .
+      dockerfile: TISklep.Client/Dockerfile
+    container_name: tisklep-client
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: "http://+:5000"
+      Frontend__GrpcServiceUrl: "http://localhost:5051"
+      Frontend__Keycloak__Url: "http://localhost:8080"
+      Frontend__Keycloak__Realm: "TI-sklep"
+      Frontend__Keycloak__ClientId: "portal"
+    ports:
+      - "5000:5000"
+    depends_on:
+      - tisklep-service
 
 volumes:
   pgdata:
