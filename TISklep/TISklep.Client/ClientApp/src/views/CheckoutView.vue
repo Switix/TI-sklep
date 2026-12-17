@@ -255,7 +255,7 @@ onMounted(async () => {
                       rounded="md"
                       size="38"
                       class="mr-3"
-                      :style="{ background: getCategoryVisual(item.category).gradient }"
+                      :style="{ backgroundColor: getCategoryVisual(item.category).bgColor }"
                     >
                       <v-icon
                         :icon="getCategoryVisual(item.category).icon"

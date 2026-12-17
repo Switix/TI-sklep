@@ -1,36 +1,36 @@
 export interface CategoryVisual {
   icon: string
   color: string
-  gradient: string
+  bgColor: string
 }
 
 const categoryMap: Record<string, CategoryVisual> = {
   strategiczne: {
     icon: 'mdi-chess-rook',
     color: 'indigo',
-    gradient: 'linear-gradient(135deg, #4338CA 0%, #6366F1 55%, #818CF8 100%)',
+    bgColor: '#3730A3',
   },
   familijne: {
     icon: 'mdi-home-heart',
     color: 'amber-darken-2',
-    gradient: 'linear-gradient(135deg, #D97706 0%, #F59E0B 60%, #FBBF24 100%)',
+    bgColor: '#D97706',
   },
   imprezowe: {
     icon: 'mdi-party-popper',
     color: 'pink-darken-1',
-    gradient: 'linear-gradient(135deg, #BE185D 0%, #EC4899 60%, #F472B6 100%)',
+    bgColor: '#BE185D',
   },
   kooperacyjne: {
     icon: 'mdi-handshake-outline',
     color: 'teal-darken-1',
-    gradient: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 60%, #2DD4BF 100%)',
+    bgColor: '#0F766E',
   },
 }
 
 const defaultVisual: CategoryVisual = {
   icon: 'mdi-dice-multiple',
   color: 'primary',
-  gradient: 'linear-gradient(135deg, #334155 0%, #4F46E5 100%)',
+  bgColor: '#334155',
 }
 
 export function getCategoryVisual(categoryName: string): CategoryVisual {

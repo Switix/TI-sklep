@@ -48,7 +48,7 @@ const stockChip = computed(() => {
       <div
         v-if="!game.imageUrl"
         class="d-flex align-center justify-center position-relative"
-        :style="{ background: visual.gradient, height: '210px' }"
+        :style="{ backgroundColor: visual.bgColor, height: '210px' }"
       >
         <v-icon :icon="visual.icon" size="84" color="white" class="opacity-85" />
         <v-btn

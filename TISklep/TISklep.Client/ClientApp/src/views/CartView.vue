@@ -53,7 +53,7 @@ const cartStore = useCartStore()
                     rounded="lg"
                     size="64"
                     class="mr-4"
-                    :style="{ background: getCategoryVisual(item.category).gradient }"
+                    :style="{ backgroundColor: getCategoryVisual(item.category).bgColor }"
                   >
                     <v-icon :icon="getCategoryVisual(item.category).icon" size="30" color="white" />
                   </v-avatar>
@@ -173,7 +173,7 @@ const cartStore = useCartStore()
             prepend-icon="mdi-cash-register"
             class="mb-2"
           >
-            Przejdź do składania zamówienia
+            Przejdź do kasy
           </v-btn>
 
           <v-btn
@@ -186,7 +186,7 @@ const cartStore = useCartStore()
             class="mb-2"
             @click="authStore.login('/zamowienie')"
           >
-            Zaloguj się, aby zamówić
+            Zaloguj się i zamów
           </v-btn>
 
           <v-btn

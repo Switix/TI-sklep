@@ -77,7 +77,7 @@ function goToCheckout() {
               v-if="!item.imageUrl"
               rounded="lg"
               size="54"
-              :style="{ background: getCategoryVisual(item.category).gradient }"
+              :style="{ backgroundColor: getCategoryVisual(item.category).bgColor }"
             >
               <v-icon :icon="getCategoryVisual(item.category).icon" color="white" />
             </v-avatar>

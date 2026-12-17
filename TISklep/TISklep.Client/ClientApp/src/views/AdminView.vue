@@ -355,7 +355,7 @@ onMounted(() => {
                   v-if="!game.imageUrl"
                   rounded="md"
                   size="38"
-                  :style="{ background: getCategoryVisual(game.category).gradient }"
+                  :style="{ backgroundColor: getCategoryVisual(game.category).bgColor }"
                 >
                   <v-icon :icon="getCategoryVisual(game.category).icon" size="18" color="white" />
                 </v-avatar>

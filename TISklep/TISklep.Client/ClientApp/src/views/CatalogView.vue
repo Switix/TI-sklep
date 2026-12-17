@@ -64,25 +64,25 @@ onMounted(() => {
 <template>
   <v-container class="py-6" max-width="1280">
     <!-- Baner nagłówkowy sklepu -->
-    <v-card class="pa-6 pa-md-8 mb-6 hero-banner" elevation="2">
+    <v-card class="pa-6 pa-md-8 mb-6 border" variant="flat">
       <div class="d-flex flex-column flex-md-row align-md-center justify-space-between ga-4">
         <div>
-          <v-chip color="secondary" variant="flat" size="small" prepend-icon="mdi-dice-d20" class="mb-3">
+          <v-chip color="primary" variant="tonal" size="small" prepend-icon="mdi-dice-d20" class="mb-3">
             Sklep z grami planszowymi
           </v-chip>
           <h1 class="text-h4 font-weight-bold mb-2">Odkryj najlepsze gry planszowe</h1>
-          <p class="text-body-1 opacity-90 mb-0">
+          <p class="text-body-1 text-medium-emphasis mb-0">
             Wybierz kategorię, porównaj tytuły i znajdź idealną planszówkę na wieczór ze znajomymi lub rodziną.
           </p>
         </div>
         <div class="d-flex ga-4">
-          <v-sheet rounded="lg" class="pa-3 text-center stat-box" min-width="110">
-            <div class="text-h5 font-weight-bold">{{ catalogStore.games.length }}</div>
-            <div class="text-caption">Gier w ofercie</div>
+          <v-sheet color="background" rounded="lg" class="pa-3 text-center border" min-width="110">
+            <div class="text-h5 font-weight-bold text-primary">{{ catalogStore.games.length }}</div>
+            <div class="text-caption text-medium-emphasis">Gier w ofercie</div>
           </v-sheet>
-          <v-sheet rounded="lg" class="pa-3 text-center stat-box" min-width="110">
-            <div class="text-h5 font-weight-bold">{{ catalogStore.categories.length }}</div>
-            <div class="text-caption">Kategorie</div>
+          <v-sheet color="background" rounded="lg" class="pa-3 text-center border" min-width="110">
+            <div class="text-h5 font-weight-bold text-primary">{{ catalogStore.categories.length }}</div>
+            <div class="text-caption text-medium-emphasis">Kategorie</div>
           </v-sheet>
         </div>
       </div>
@@ -149,39 +149,37 @@ onMounted(() => {
     </div>
 
     <!-- Pasek wyszukiwania i filtrowania -->
-    <v-card class="pa-4 mb-6" variant="outlined">
-      <v-row align="center" dense>
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="catalogStore.searchQuery"
-            placeholder="Szukaj gry po tytule lub opisie..."
-            prepend-inner-icon="mdi-magnify"
-            clearable
-            hide-details
-          />
-        </v-col>
-        <v-col cols="12" sm="7" md="4" class="mt-2 mt-md-0">
-          <v-select
-            v-model="catalogStore.sortBy"
-            :items="sortItems"
-            item-title="title"
-            item-value="value"
-            label="Sortowanie"
-            prepend-inner-icon="mdi-sort"
-            hide-details
-          />
-        </v-col>
-        <v-col cols="12" sm="5" md="2" class="d-flex justify-sm-end mt-2 mt-md-0">
-          <v-switch
-            v-model="catalogStore.onlyInStock"
-            color="primary"
-            label="Tylko dostępne"
-            hide-details
-            density="compact"
-          />
-        </v-col>
-      </v-row>
-    </v-card>
+    <v-row align="center" dense class="mb-6">
+      <v-col cols="12" md="6">
+        <v-text-field
+          v-model="catalogStore.searchQuery"
+          placeholder="Szukaj gry po tytule lub opisie..."
+          prepend-inner-icon="mdi-magnify"
+          clearable
+          hide-details
+        />
+      </v-col>
+      <v-col cols="12" sm="7" md="4" class="mt-2 mt-md-0">
+        <v-select
+          v-model="catalogStore.sortBy"
+          :items="sortItems"
+          item-title="title"
+          item-value="value"
+          label="Sortowanie"
+          prepend-inner-icon="mdi-sort"
+          hide-details
+        />
+      </v-col>
+      <v-col cols="12" sm="5" md="2" class="d-flex justify-sm-end mt-2 mt-md-0">
+        <v-switch
+          v-model="catalogStore.onlyInStock"
+          color="primary"
+          label="Tylko dostępne"
+          hide-details
+          density="compact"
+        />
+      </v-col>
+    </v-row>
 
     <!-- Komunikat błędu połączenia gRPC-Web -->
     <v-alert
@@ -250,7 +248,7 @@ onMounted(() => {
               v-if="!game.imageUrl"
               class="d-flex align-center justify-center"
               :style="{
-                background: getCategoryVisual(game.category).gradient,
+                backgroundColor: getCategoryVisual(game.category).bgColor,
                 height: '165px',
               }"
             >
@@ -358,17 +356,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.hero-banner {
-  background: linear-gradient(125deg, #312e81 0%, #4f46e5 60%, #0d9488 100%);
-  color: #ffffff;
-}
-
-.stat-box {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  backdrop-filter: blur(6px);
-}
-
 .game-card {
   transition: transform 0.18s ease;
 }

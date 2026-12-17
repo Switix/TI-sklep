@@ -349,7 +349,7 @@ onMounted(() => {
       <router-view />
     </v-main>
 
-    <v-footer class="border-t py-4 text-center d-flex flex-column flex-sm-row justify-space-between px-6">
+    <v-footer class="app-footer flex-grow-0 flex-shrink-0 border-t py-3 px-6 text-center d-flex flex-column flex-sm-row justify-space-between ga-2">
       <span class="text-caption text-medium-emphasis">
         &copy; {{ new Date().getFullYear() }} TI-Sklep — Sklep internetowy z grami planszowymi
       </span>
@@ -375,5 +375,9 @@ onMounted(() => {
 <style scoped>
 .lh-1 {
   line-height: 1.15;
+}
+
+.app-footer {
+  flex: 0 0 auto !important;
 }
 </style>

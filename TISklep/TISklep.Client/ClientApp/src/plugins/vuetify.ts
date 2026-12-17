@@ -27,8 +27,8 @@ const boardDark: ThemeDefinition = {
     accent: '#2DD4BF',
     error: '#EF4444',
     info: '#38BDF8',
-    success: '#22C55E',
-    warning: '#FB923C',
+    success: '#16A34A',
+    warning: '#EA580C',
   },
 }
 
