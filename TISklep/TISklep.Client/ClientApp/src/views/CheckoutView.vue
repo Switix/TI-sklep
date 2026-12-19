@@ -91,7 +91,7 @@ async function submitOrder() {
 }
 
 onMounted(async () => {
-  await Promise.all([cartStore.fetchCart(), prefillFromProfile()])
+  await Promise.all([catalogStore.loadCatalog(), cartStore.fetchCart(), prefillFromProfile()])
 })
 </script>
 

@@ -31,61 +31,19 @@ public static class CartEndpoints
                 return Results.BadRequest(new { message = "Ilość musi być większa od zera." });
             }
 
-            if (request.UnitPrice < 0)
-            {
-                return Results.BadRequest(new { message = "Cena produktu nie może być ujemna." });
-            }
-
-            if (string.IsNullOrWhiteSpace(request.Title))
-            {
-                return Results.BadRequest(new { message = "Nazwa produktu jest wymagana." });
-            }
-
             var items = LoadCart(httpContext.Session);
             var existing = items.FirstOrDefault(i => i.BoardGameId == request.BoardGameId);
 
             if (existing is not null)
             {
-                var maxStock = request.MaxStock > 0 ? request.MaxStock : existing.MaxStock;
-                var targetQuantity = existing.Quantity + request.Quantity;
-
-                if (maxStock > 0 && targetQuantity > maxStock)
-                {
-                    return Results.BadRequest(new
-                    {
-                        message = $"Osiągnięto limit dostępności w magazynie ({maxStock} szt.)."
-                    });
-                }
-
-                existing.Quantity = targetQuantity;
-                existing.Title = request.Title.Trim();
-                existing.Category = request.Category?.Trim() ?? existing.Category;
-                existing.UnitPrice = Math.Round(request.UnitPrice, 2);
-                existing.MaxStock = maxStock;
-                if (request.ImageUrl is not null)
-                {
-                    existing.ImageUrl = request.ImageUrl.Trim();
-                }
+                existing.Quantity += request.Quantity;
             }
             else
             {
-                if (request.MaxStock > 0 && request.Quantity > request.MaxStock)
-                {
-                    return Results.BadRequest(new
-                    {
-                        message = $"Dostępne w magazynie maksymalnie {request.MaxStock} szt."
-                    });
-                }
-
-                items.Add(new CartItem
+                items.Add(new CartSessionItem
                 {
                     BoardGameId = request.BoardGameId,
-                    Title = request.Title.Trim(),
-                    Category = request.Category?.Trim() ?? string.Empty,
-                    UnitPrice = Math.Round(request.UnitPrice, 2),
-                    Quantity = request.Quantity,
-                    MaxStock = Math.Max(0, request.MaxStock),
-                    ImageUrl = request.ImageUrl?.Trim() ?? string.Empty
+                    Quantity = request.Quantity
                 });
             }
 
@@ -106,23 +64,10 @@ public static class CartEndpoints
             if (request.Quantity <= 0)
             {
                 items.Remove(existing);
-                SaveCart(httpContext.Session, items);
-                return Results.Ok(CartResponse.FromItems(items));
             }
-
-            var maxStock = request.MaxStock > 0 ? request.MaxStock : existing.MaxStock;
-            if (maxStock > 0 && request.Quantity > maxStock)
+            else
             {
-                return Results.BadRequest(new
-                {
-                    message = $"Dostępne w magazynie maksymalnie {maxStock} szt."
-                });
-            }
-
-            existing.Quantity = request.Quantity;
-            if (request.MaxStock > 0)
-            {
-                existing.MaxStock = request.MaxStock;
+                existing.Quantity = request.Quantity;
             }
 
             SaveCart(httpContext.Session, items);
@@ -146,7 +91,7 @@ public static class CartEndpoints
         return group;
     }
 
-    private static List<CartItem> LoadCart(ISession session)
+    private static List<CartSessionItem> LoadCart(ISession session)
     {
         var json = session.GetString(SessionCartKey);
         if (string.IsNullOrWhiteSpace(json))
@@ -156,7 +101,7 @@ public static class CartEndpoints
 
         try
         {
-            return JsonSerializer.Deserialize<List<CartItem>>(json, JsonOptions) ?? [];
+            return JsonSerializer.Deserialize<List<CartSessionItem>>(json, JsonOptions) ?? [];
         }
         catch (JsonException)
         {
@@ -164,7 +109,7 @@ public static class CartEndpoints
         }
     }
 
-    private static void SaveCart(ISession session, List<CartItem> items)
+    private static void SaveCart(ISession session, List<CartSessionItem> items)
     {
         var json = JsonSerializer.Serialize(items, JsonOptions);
         session.SetString(SessionCartKey, json);

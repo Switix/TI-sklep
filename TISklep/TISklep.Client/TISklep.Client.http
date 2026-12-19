@@ -14,11 +14,7 @@ Content-Type: application/json
 
 {
   "boardGameId": 1,
-  "title": "Terraformacja Marsa",
-  "category": "Strategiczne",
-  "unitPrice": 199.99,
-  "quantity": 1,
-  "maxStock": 10
+  "quantity": 1
 }
 
 ### Zmiana ilości produktu w koszyku
@@ -26,8 +22,7 @@ PUT {{TISklep.Client_HostAddress}}/api/cart/items/1
 Content-Type: application/json
 
 {
-  "quantity": 2,
-  "maxStock": 10
+  "quantity": 2
 }
 
 ### Usunięcie produktu z koszyka

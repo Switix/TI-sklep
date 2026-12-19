@@ -1,7 +1,18 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { BoardGamesDto } from '@/gen/catalog_pb'
+import { useCatalogStore } from '@/stores/catalog'
 import { useUiStore } from '@/stores/ui'
+
+export interface CartSessionItem {
+  boardGameId: number
+  quantity: number
+}
+
+export interface CartSessionResponse {
+  items: CartSessionItem[]
+  totalQuantity: number
+}
 
 export interface CartItem {
   boardGameId: number
@@ -14,28 +25,45 @@ export interface CartItem {
   lineTotal: number
 }
 
-export interface CartResponse {
-  items: CartItem[]
-  totalQuantity: number
-  totalPrice: number
-}
-
 export const useCartStore = defineStore('cart', () => {
-  const items = ref<CartItem[]>([])
-  const totalQuantity = ref<number>(0)
-  const totalPrice = ref<number>(0)
+  const catalogStore = useCatalogStore()
+
+  const sessionItems = ref<CartSessionItem[]>([])
   const drawerOpen = ref<boolean>(false)
   const loading = ref<boolean>(false)
   const updatingItemId = ref<number | null>(null)
 
-  function applyCartResponse(data: CartResponse) {
-    items.value = data.items ?? []
-    totalQuantity.value = data.totalQuantity ?? 0
-    totalPrice.value = data.totalPrice ?? 0
+  const items = computed<CartItem[]>(() =>
+    sessionItems.value.map((entry) => {
+      const game = catalogStore.games.find((g) => g.id === entry.boardGameId)
+      const unitPrice = game?.price ?? 0
+      return {
+        boardGameId: entry.boardGameId,
+        title: game?.title ?? `Gra #${entry.boardGameId}`,
+        category: game?.category ?? '',
+        unitPrice,
+        quantity: entry.quantity,
+        maxStock: game?.stock ?? 0,
+        imageUrl: game?.imageUrl ?? '',
+        lineTotal: unitPrice * entry.quantity,
+      }
+    }),
+  )
+
+  const totalQuantity = computed(() =>
+    sessionItems.value.reduce((sum, item) => sum + item.quantity, 0),
+  )
+
+  const totalPrice = computed(() =>
+    items.value.reduce((sum, item) => sum + item.lineTotal, 0),
+  )
+
+  function applySessionResponse(data: CartSessionResponse) {
+    sessionItems.value = data.items ?? []
   }
 
   function quantityInCart(boardGameId: number): number {
-    return items.value.find((i) => i.boardGameId === boardGameId)?.quantity ?? 0
+    return sessionItems.value.find((i) => i.boardGameId === boardGameId)?.quantity ?? 0
   }
 
   async function parseErrorMessage(response: Response, fallback: string): Promise<string> {
@@ -55,8 +83,8 @@ export const useCartStore = defineStore('cart', () => {
         headers: { Accept: 'application/json' },
       })
       if (response.ok) {
-        const data = (await response.json()) as CartResponse
-        applyCartResponse(data)
+        const data = (await response.json()) as CartSessionResponse
+        applySessionResponse(data)
       }
     } catch {
       // Sesja zostanie zainicjowana przy kolejnej interakcji
@@ -72,6 +100,12 @@ export const useCartStore = defineStore('cart', () => {
       return
     }
 
+    const currentQty = quantityInCart(game.id)
+    if (currentQty + quantity > game.stock) {
+      uiStore.notify(`Osiągnięto limit dostępności w magazynie (${game.stock} szt.).`, 'warning')
+      return
+    }
+
     updatingItemId.value = game.id
     try {
       const response = await fetch('/api/cart/items', {
@@ -83,12 +117,7 @@ export const useCartStore = defineStore('cart', () => {
         },
         body: JSON.stringify({
           boardGameId: game.id,
-          title: game.title,
-          category: game.category,
-          unitPrice: game.price,
           quantity,
-          maxStock: game.stock,
-          imageUrl: game.imageUrl,
         }),
       })
 
@@ -98,8 +127,8 @@ export const useCartStore = defineStore('cart', () => {
         return
       }
 
-      const data = (await response.json()) as CartResponse
-      applyCartResponse(data)
+      const data = (await response.json()) as CartSessionResponse
+      applySessionResponse(data)
       uiStore.notify(`Dodano „${game.title}” do koszyka.`, 'success')
     } catch {
       uiStore.notify('Błąd połączenia z serwerem sesji koszyka.', 'error')
@@ -108,8 +137,15 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  async function updateQuantity(boardGameId: number, quantity: number, maxStock = 0) {
+  async function updateQuantity(boardGameId: number, quantity: number) {
     const uiStore = useUiStore()
+    const liveGame = catalogStore.games.find((g) => g.id === boardGameId)
+
+    if (quantity > 0 && liveGame && quantity > liveGame.stock) {
+      uiStore.notify(`Dostępne w magazynie maksymalnie ${liveGame.stock} szt.`, 'warning')
+      return
+    }
+
     updatingItemId.value = boardGameId
     try {
       const response = await fetch(`/api/cart/items/${boardGameId}`, {
@@ -119,7 +155,7 @@ export const useCartStore = defineStore('cart', () => {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ quantity, maxStock }),
+        body: JSON.stringify({ quantity }),
       })
 
       if (!response.ok) {
@@ -128,8 +164,8 @@ export const useCartStore = defineStore('cart', () => {
         return
       }
 
-      const data = (await response.json()) as CartResponse
-      applyCartResponse(data)
+      const data = (await response.json()) as CartSessionResponse
+      applySessionResponse(data)
     } catch {
       uiStore.notify('Błąd połączenia podczas aktualizacji koszyka.', 'error')
     } finally {
@@ -148,8 +184,8 @@ export const useCartStore = defineStore('cart', () => {
       })
 
       if (response.ok) {
-        const data = (await response.json()) as CartResponse
-        applyCartResponse(data)
+        const data = (await response.json()) as CartSessionResponse
+        applySessionResponse(data)
         uiStore.notify('Usunięto pozycję z koszyka.', 'info')
       }
     } catch {
@@ -170,8 +206,8 @@ export const useCartStore = defineStore('cart', () => {
       })
 
       if (response.ok) {
-        const data = (await response.json()) as CartResponse
-        applyCartResponse(data)
+        const data = (await response.json()) as CartSessionResponse
+        applySessionResponse(data)
         if (!silent) {
           uiStore.notify('Wyczyszczono koszyk.', 'info')
         }

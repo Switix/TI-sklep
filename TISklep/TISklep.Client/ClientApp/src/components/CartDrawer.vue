@@ -111,9 +111,7 @@ function goToCheckout() {
                     size="x-small"
                     variant="tonal"
                     :disabled="cartStore.updatingItemId === item.boardGameId"
-                    @click="
-                      cartStore.updateQuantity(item.boardGameId, item.quantity - 1, item.maxStock)
-                    "
+                    @click="cartStore.updateQuantity(item.boardGameId, item.quantity - 1)"
                   />
                   <span class="px-2 text-body-2 font-weight-bold">{{ item.quantity }}</span>
                   <v-btn
@@ -122,11 +120,9 @@ function goToCheckout() {
                     variant="tonal"
                     :disabled="
                       cartStore.updatingItemId === item.boardGameId ||
-                      (item.maxStock > 0 && item.quantity >= item.maxStock)
+                      item.quantity >= item.maxStock
                     "
-                    @click="
-                      cartStore.updateQuantity(item.boardGameId, item.quantity + 1, item.maxStock)
-                    "
+                    @click="cartStore.updateQuantity(item.boardGameId, item.quantity + 1)"
                   />
                 </div>
 
