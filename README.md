@@ -1,6 +1,20 @@
 # TI-Sklep — Sklep internetowy z grami planszowymi
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Switix/TI-sklep)
+
 Aplikacja sklepu internetowego zrealizowana w oparciu o **.NET 10**, **gRPC / gRPC-Web**, **Keycloak (OIDC/PKCE)**, **PostgreSQL** oraz frontend **Vue 3 + Vuetify 3** hostowany bezpośrednio przez ASP.NET Core.
+
+---
+
+## Hosting publiczny 24/7 na Render.com (darmowy plan, bez karty)
+
+Repozytorium zawiera Blueprint **[render.yaml](render.yaml)**, który wdraża bazę **PostgreSQL** oraz 3 kontenery (`Keycloak`, `TISklep.Service`, `TISklep.Client`) bezpośrednio z GitHuba:
+
+1. Zaloguj się przez GitHub na [render.com](https://render.com) (plan **Free / Hobby**, bez karty kredytowej).
+2. Kliknij przycisk **Deploy to Render** powyżej (albo w panelu Render: `New` -> `Blueprint` -> wybierz `Switix/TI-sklep` -> `Apply`).
+3. Po zakończeniu pierwszego buildu sklep będzie stale dostępny pod adresem `https://switix-tisklep-client.onrender.com`, a kolejne `git push` na `master` będą automatycznie aktualizować wdrożenie.
+
+> **Uwaga dla planu Free:** po 15 minutach bezczynności kontenery usypiają się i przy pierwszym wejściu automatycznie wybudzają (~30–60 s). Aplikacja sama ponawia pobranie katalogu i wybudza Keycloaka w tle.
 
 ---
 
@@ -35,15 +49,15 @@ Aplikacja sklepu internetowego zrealizowana w oparciu o **.NET 10**, **gRPC / gR
 | :--- | :--- | :--- | :--- |
 | **Klient** | `klient` | `klient123` | Zakupy, koszyk, historia zamówień, edycja profilu i zmiana hasła |
 | **Administrator** | `admin` | `admin123` | Wszystkie funkcje klienta + **Panel administratora** (`/admin`) |
-| *Konsola Keycloak* | `admin` | `admin` | Panel administracyjny Keycloak (`http://localhost:8080`) |
+| *Konsola Keycloak* | `admin` | `admin` | Panel administracyjny Keycloak |
 
 > Możliwa jest również rejestracja dowolnego nowego konta przyciskiem **Rejestracja** w górnym pasku sklepu.
 
 ---
 
-## Uruchomienie projektu
+## Uruchomienie lokalne
 
-### Wariant 1: Pełne uruchomienie przez Docker Compose (zalecane)
+### Wariant 1: Pełne uruchomienie przez Docker Compose
 
 W katalogu `TISklep` uruchom:
 
@@ -52,8 +66,6 @@ cd TISklep
 docker compose up --build
 ```
 
-> **Wskazówka:** Jeśli uruchamiałeś wcześniej starszą wersję bazy bez zaktualizowanego pliku `TI-sklep-realm.json`, wyczyść najpierw wolumen bazy komendą `docker compose down -v`, aby Keycloak zaimportował aktualny realm z kontami testowymi.
-
 Po starcie kontenerów usługi będą dostępne pod adresami:
 - **Sklep internetowy (`TISklep.Client` + Vue/Vuetify):** http://localhost:5000
 - **Serwis gRPC / gRPC-Web (`TISklep.Service`):** http://localhost:5051
@@ -61,18 +73,18 @@ Po starcie kontenerów usługi będą dostępne pod adresami:
 
 ---
 
-### Wariant 2: Uruchomienie lokalne (Rider / .NET CLI)
+### Wariant 2: Uruchomienie deweloperskie (Rider / .NET CLI)
 
 1. Uruchom bazę PostgreSQL oraz serwer Keycloak w Dockerze:
    ```powershell
    cd TISklep
    docker compose up -d postgres keycloak
    ```
-2. Zbuduj i uruchom serwis backendowy `TISklep.Service` (`http://localhost:5051`):
+2. Uruchom serwis backendowy `TISklep.Service` (`http://localhost:5051`):
    ```powershell
    dotnet run --project TISklep/TISklep.Service
    ```
-3. Uruchom host aplikacji webowej `TISklep.Client` (`http://localhost:5000` — podczas `dotnet build` automatycznie wykona się build aplikacji Vue + Vuetify do `wwwroot`):
+3. Uruchom host aplikacji webowej `TISklep.Client` (`http://localhost:5000`):
    ```powershell
    dotnet run --project TISklep/TISklep.Client
    ```

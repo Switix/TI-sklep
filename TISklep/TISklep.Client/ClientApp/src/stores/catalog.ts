@@ -74,19 +74,32 @@ export const useCatalogStore = defineStore('catalog', () => {
     loading.value = true
     error.value = null
 
+    const maxAttempts = 3
+    let lastError: unknown = null
+
     try {
       const client = getCatalogClient()
-      const [categoriesRes, gamesRes] = await Promise.all([
-        client.getCategories({}),
-        client.getBoardGames({ category: '', sortByCategoryAsc: true }),
-      ])
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const [categoriesRes, gamesRes] = await Promise.all([
+            client.getCategories({}),
+            client.getBoardGames({ category: '', sortByCategoryAsc: true }),
+          ])
 
-      categories.value = categoriesRes.categories
-      games.value = gamesRes.boardGames
-      initialized.value = true
-    } catch (err) {
-      const details = err instanceof Error ? err.message : 'Nieznany błąd połączenia'
-      error.value = `Nie udało się pobrać katalogu z serwisu gRPC-Web (${details}). Upewnij się, że TISklep.Service oraz baza PostgreSQL są uruchomione.`
+          categories.value = categoriesRes.categories
+          games.value = gamesRes.boardGames
+          initialized.value = true
+          return
+        } catch (err) {
+          lastError = err
+          if (attempt < maxAttempts) {
+            await new Promise((resolve) => window.setTimeout(resolve, 2500))
+          }
+        }
+      }
+
+      const details = lastError instanceof Error ? lastError.message : 'Nieznany błąd połączenia'
+      error.value = `Nie udało się pobrać katalogu z serwisu gRPC-Web (${details}). Jeśli serwis uruchamia się po uśpieniu, odczekaj chwilę i kliknij „Spróbuj ponownie”.`
     } finally {
       loading.value = false
     }

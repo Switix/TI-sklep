@@ -21,8 +21,7 @@ RUN dotnet publish "TISklep.Client.csproj" -c Release -o /app/publish /p:UseAppH
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 EXPOSE 5000
-ENV ASPNETCORE_URLS=http://+:5000
 
 COPY --from=dotnet-build /app/publish .
 COPY --from=frontend-build /build/TISklep.Client/wwwroot ./wwwroot
-ENTRYPOINT ["dotnet", "TISklep.Client.dll"]
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-5000} exec dotnet TISklep.Client.dll"]

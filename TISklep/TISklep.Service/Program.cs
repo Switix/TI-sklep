@@ -2,8 +2,10 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using Serilog;
 using TISklep.Service.Application;
 
@@ -17,15 +19,38 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
+var rawConnectionString = !string.IsNullOrWhiteSpace(builder.Configuration["DATABASE_URL"])
+    ? builder.Configuration["DATABASE_URL"]
+    : builder.Configuration.GetConnectionString("PostgresConnection");
+var postgresConnection = NormalizePostgresConnectionString(rawConnectionString);
+
 builder.Services.AddDbContext<BoardGamesContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("PostgresConnection")));
+    options.UseNpgsql(postgresConnection));
 
 builder.Services.AddHttpClient<IKeycloakAdminService, KeycloakAdminService>();
 
-var authority = builder.Configuration["Keycloak:Authority"] ?? "http://localhost:8080/realms/TI-sklep";
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+var realm = builder.Configuration["Keycloak:Realm"] ?? "TI-sklep";
+var keycloakBaseUrl = NormalizePublicUrl(builder.Configuration["Keycloak:BaseUrl"], "http://localhost:8080");
+var configuredAuthority = builder.Configuration["Keycloak:Authority"];
+var authority = !string.IsNullOrWhiteSpace(configuredAuthority)
+    ? NormalizePublicUrl(configuredAuthority, $"{keycloakBaseUrl}/realms/{realm}")
+    : $"{keycloakBaseUrl}/realms/{realm}";
+
 var metadataAddress = builder.Configuration["Keycloak:MetadataAddress"];
-var validIssuers = builder.Configuration.GetSection("Keycloak:ValidIssuers").Get<string[]>()
-                   ?? [authority];
+var configuredIssuers = builder.Configuration.GetSection("Keycloak:ValidIssuers").Get<string[]>() ?? [];
+var validIssuers = configuredIssuers
+    .Select(i => NormalizePublicUrl(i, string.Empty))
+    .Where(i => !string.IsNullOrWhiteSpace(i))
+    .Append(authority)
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -109,8 +134,13 @@ builder.Services.AddAuthorizationBuilder()
         policy.RequireAssertion(HasApiScope);
     });
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-                     ?? ["http://localhost:5000", "https://localhost:5002", "http://localhost:5173"];
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+                        ?? ["http://localhost:5000", "https://localhost:5002", "http://localhost:5173"];
+var allowedOrigins = configuredOrigins
+    .Select(o => NormalizePublicUrl(o, string.Empty))
+    .Where(o => !string.IsNullOrWhiteSpace(o))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 
 builder.Services.AddCors(options =>
 {
@@ -144,6 +174,7 @@ builder.Services.AddGrpc();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseSerilogRequestLogging();
 
 app.UseCors("GrpcWebCors");
@@ -153,21 +184,79 @@ app.UseAuthorization();
 
 app.UseGrpcWeb(new GrpcWebOptions { DefaultEnabled = true });
 
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
 app.MapGrpcService<CatalogGrpcService>()
     .RequireCors("GrpcWebCors");
 
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<BoardGamesContext>();
-    try
+    for (var attempt = 1; attempt <= 3; attempt++)
     {
-        dbContext.Database.Migrate();
-        Log.Information("Migracje bazy danych zostały nałożone pomyślnie.");
-    }
-    catch (Exception ex)
-    {
-        Log.Fatal(ex, "Błąd podczas nakładania migracji bazy danych.");
+        try
+        {
+            dbContext.Database.Migrate();
+            Log.Information("Migracje bazy danych zostały nałożone pomyślnie.");
+            break;
+        }
+        catch (Exception ex) when (attempt < 3)
+        {
+            Log.Warning(ex, "Próba {Attempt}/3 nałożenia migracji bazy danych nie powiodła się. Ponawiam...", attempt);
+            Thread.Sleep(2000);
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Błąd podczas nakładania migracji bazy danych.");
+        }
     }
 }
 
 app.Run();
+
+static string NormalizePublicUrl(string? raw, string fallback)
+{
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        return fallback.TrimEnd('/');
+    }
+
+    var trimmed = raw.Trim().TrimEnd('/');
+    if (trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+        trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    {
+        return trimmed;
+    }
+
+    // Obsługa nazw usług z Render Blueprint (fromService property: host)
+    return trimmed.Contains('.') ? $"https://{trimmed}" : $"https://{trimmed}.onrender.com";
+}
+
+static string NormalizePostgresConnectionString(string? raw)
+{
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        return "Host=localhost;Port=5432;Database=tisklep_db;Username=tisklep_user;Password=tisklep_password";
+    }
+
+    var trimmed = raw.Trim();
+    if (!trimmed.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
+        !trimmed.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        return trimmed;
+    }
+
+    var uri = new Uri(trimmed);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var csb = new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.Port > 0 ? uri.Port : 5432,
+        Database = uri.AbsolutePath.TrimStart('/'),
+        Username = Uri.UnescapeDataString(userInfo[0]),
+        Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty,
+        SslMode = SslMode.Prefer
+    };
+
+    return csb.ConnectionString;
+}

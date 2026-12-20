@@ -1,0 +1,109 @@
+databases:
+  - name: switix-tisklep-db
+    databaseName: tisklep_db
+    user: tisklep_user
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: switix-tisklep-keycloak
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./TISklep
+    dockerfilePath: ./TISklep/keycloak/Dockerfile
+    healthCheckPath: /realms/TI-sklep
+    envVars:
+      - key: KC_BOOTSTRAP_ADMIN_USERNAME
+        value: admin
+      - key: KC_BOOTSTRAP_ADMIN_PASSWORD
+        value: admin
+      - key: KC_DB
+        value: postgres
+      - key: KC_DB_URL_HOST
+        fromDatabase:
+          name: switix-tisklep-db
+          property: host
+      - key: KC_DB_URL_PORT
+        fromDatabase:
+          name: switix-tisklep-db
+          property: port
+      - key: KC_DB_URL_DATABASE
+        fromDatabase:
+          name: switix-tisklep-db
+          property: database
+      - key: KC_DB_URL_PROPERTIES
+        value: "?sslmode=prefer"
+      - key: KC_DB_USERNAME
+        fromDatabase:
+          name: switix-tisklep-db
+          property: user
+      - key: KC_DB_PASSWORD
+        fromDatabase:
+          name: switix-tisklep-db
+          property: password
+      - key: JAVA_OPTS_KC_HEAP
+        value: "-Xms64m -Xmx224m"
+
+  - type: web
+    name: switix-tisklep-service
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./TISklep
+    dockerfilePath: ./TISklep/TISklep.Service/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: switix-tisklep-db
+          property: connectionString
+      - key: Keycloak__Authority
+        value: ""
+      - key: Keycloak__BaseUrl
+        fromService:
+          type: web
+          name: switix-tisklep-keycloak
+          property: host
+      - key: Keycloak__Realm
+        value: TI-sklep
+      - key: Keycloak__ClientId
+        value: portal
+      - key: Keycloak__AdminUsername
+        value: admin
+      - key: Keycloak__AdminPassword
+        value: admin
+      - key: Cors__AllowedOrigins__0
+        fromService:
+          type: web
+          name: switix-tisklep-client
+          property: host
+
+  - type: web
+    name: switix-tisklep-client
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./TISklep
+    dockerfilePath: ./TISklep/TISklep.Client/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Frontend__GrpcServiceUrl
+        fromService:
+          type: web
+          name: switix-tisklep-service
+          property: host
+      - key: Frontend__Keycloak__Url
+        fromService:
+          type: web
+          name: switix-tisklep-keycloak
+          property: host
+      - key: Frontend__Keycloak__Realm
+        value: TI-sklep
+      - key: Frontend__Keycloak__ClientId
+        value: portal

@@ -13,7 +13,6 @@ RUN dotnet publish "TISklep.Service.csproj" -c Release -o /app/publish /p:UseApp
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 EXPOSE 5051
-ENV ASPNETCORE_URLS=http://+:5051
 
 COPY --from=build /app/publish .
-ENTRYPOINT ["dotnet", "TISklep.Service.dll"]
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-5051} exec dotnet TISklep.Service.dll"]

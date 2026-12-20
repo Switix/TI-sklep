@@ -28,11 +28,28 @@ public class KeycloakAdminService(
     IConfiguration configuration,
     ILogger<KeycloakAdminService> logger) : IKeycloakAdminService
 {
-    private string BaseUrl => (configuration["Keycloak:BaseUrl"] ?? "http://localhost:8080").TrimEnd('/');
+    private string BaseUrl => NormalizeBaseUrl(configuration["Keycloak:BaseUrl"]);
     private string Realm => configuration["Keycloak:Realm"] ?? "TI-sklep";
     private string ClientId => configuration["Keycloak:ClientId"] ?? "portal";
     private string AdminUsername => configuration["Keycloak:AdminUsername"] ?? "admin";
     private string AdminPassword => configuration["Keycloak:AdminPassword"] ?? "admin";
+
+    private static string NormalizeBaseUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return "http://localhost:8080";
+        }
+
+        var trimmed = raw.Trim().TrimEnd('/');
+        if (trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmed;
+        }
+
+        return trimmed.Contains('.') ? $"https://{trimmed}" : $"https://{trimmed}.onrender.com";
+    }
 
     public async Task<(bool Success, string Message)> UpdateUserBasicsAsync(
         string keycloakUserId,

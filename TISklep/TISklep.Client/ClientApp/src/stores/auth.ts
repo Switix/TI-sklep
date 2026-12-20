@@ -95,7 +95,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function initAuth(): Promise<void> {
+  async function initAuth(timeoutMs = 5000): Promise<void> {
     if (initialized.value) {
       return
     }
@@ -105,6 +105,9 @@ export const useAuthStore = defineStore('auth', () => {
 
     initPromise = (async () => {
       const { keycloak: kcCfg } = getRuntimeConfig()
+      // Lekkie wybudzenie instancji Keycloak (np. na Render Free Tier) w tle
+      void fetch(`${kcCfg.url}/realms/${kcCfg.realm}`, { mode: 'no-cors' }).catch(() => undefined)
+
       keycloak = new Keycloak({
         url: kcCfg.url,
         realm: kcCfg.realm,
@@ -124,7 +127,7 @@ export const useAuthStore = defineStore('auth', () => {
 
       try {
         const timeout = new Promise<boolean>((_, reject) =>
-          window.setTimeout(() => reject(new Error('Keycloak init timeout')), 4500),
+          window.setTimeout(() => reject(new Error('Keycloak init timeout')), timeoutMs),
         )
 
         const isAuth = await Promise.race([
@@ -162,7 +165,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (!keycloakReady.value) {
       initialized.value = false
       initPromise = null
-      await initAuth()
+      await initAuth(20000)
     }
     return keycloakReady.value && keycloak !== null
   }
