@@ -1,6 +1,7 @@
 FROM quay.io/keycloak/keycloak:26.0 AS builder
 
 ENV KC_DB=postgres
+ENV KC_CACHE=local
 ENV KC_HTTP_RELATIVE_PATH=/
 RUN /opt/keycloak/bin/kc.sh build
 

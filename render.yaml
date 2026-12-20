@@ -43,8 +43,18 @@ services:
         fromDatabase:
           name: switix-tisklep-db
           property: password
+      - key: KC_CACHE
+        value: local
+      - key: KC_DB_POOL_INITIAL_SIZE
+        value: "1"
+      - key: KC_DB_POOL_MIN_SIZE
+        value: "1"
+      - key: KC_DB_POOL_MAX_SIZE
+        value: "5"
       - key: JAVA_OPTS_KC_HEAP
-        value: "-Xms64m -Xmx224m"
+        value: "-Xms64m -Xmx160m"
+      - key: JAVA_OPTS_APPEND
+        value: "-XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss256k"
 
   - type: web
     name: switix-tisklep-service
