@@ -54,7 +54,7 @@ services:
       - key: JAVA_OPTS_KC_HEAP
         value: "-Xms64m -Xmx160m"
       - key: JAVA_OPTS_APPEND
-        value: "-XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss256k"
+        value: "-XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss256k -XX:ParallelGCThreads=1 -XX:ConcGCThreads=1"
 
   - type: web
     name: switix-tisklep-service
